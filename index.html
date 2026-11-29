@@ -1,0 +1,632 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Soundstats</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+
+  <!-- Modular Design System CSS -->
+  <link rel="stylesheet" href="assets/css/variables.css" />
+  <link rel="stylesheet" href="assets/css/base.css" />
+  <link rel="stylesheet" href="assets/css/layout.css" />
+  <link rel="stylesheet" href="assets/css/components.css" />
+  <link rel="stylesheet" href="assets/css/responsive.css" />
+
+  <!-- Visualization & CSV Libraries (CDN) -->
+  <script src="https://cdn.plot.ly/plotly-3.3.1.min.js" charset="utf-8"></script>
+  <script src="https://cdn.jsdelivr.net/npm/papaparse@5.4.1/papaparse.min.js"></script>
+</head>
+<body>
+  <div id="file-protocol-warning" class="info-banner is-error hidden" style="margin:16px;">
+    <div>
+      <strong>Akses <code>file://</code> terdeteksi.</strong> Jalankan <code>python -m http.server 8000</code> lalu buka <code>http://localhost:8000</code>.
+    </div>
+  </div>
+  <script>
+    if (window.location.protocol === 'file:') {
+      document.getElementById('file-protocol-warning').classList.remove('hidden');
+    }
+  </script>
+
+  <div class="app-shell">
+    <!-- Floating Pill Headbar -->
+    <header class="headbar">
+      <div class="headbar-brand">
+        <button id="mobile-menu-btn" type="button" class="mobile-menu-btn" aria-label="Buka navigasi">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <line x1="3" y1="6" x2="21" y2="6"></line><line x1="3" y1="12" x2="21" y2="12"></line><line x1="3" y1="18" x2="21" y2="18"></line>
+          </svg>
+        </button>
+        <div class="brand-mark" aria-hidden="true">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 18v-6a9 9 0 0 1 18 0v6"></path>
+            <path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z"></path>
+          </svg>
+        </div>
+        <span class="brand-title">SOUNDSTATS</span>
+      </div>
+
+      <!-- Center Pill Navigation -->
+      <nav class="headbar-nav" aria-label="Navigasi Halaman">
+        <a href="#discover" class="headbar-nav-link is-active" data-page="discover" aria-current="page">Discover</a>
+        <a href="#genre-explorer" class="headbar-nav-link" data-page="genre-explorer">Genre Explorer</a>
+        <a href="#popularity-lab" class="headbar-nav-link" data-page="popularity-lab">Popularity Lab</a>
+        <a href="#track-explorer" class="headbar-nav-link" data-page="track-explorer">Track Explorer</a>
+      </nav>
+
+      <!-- Right Minimal Utility Actions -->
+      <div class="headbar-actions">
+        <button id="headbar-search-btn" type="button" class="icon-circle-btn" title="Cari lagu" aria-label="Cari lagu">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+        </button>
+      </div>
+    </header>
+
+    <div class="workspace-body">
+      <div id="sidebar-backdrop" class="sidebar-backdrop"></div>
+
+      <!-- Left Floating Capsule Icon-Rail Sidebar -->
+      <aside id="sidebar" class="sidebar-rail" aria-label="Sidebar Pintasan">
+        <div class="rail-capsule">
+          <a href="#discover" class="rail-btn is-active" data-page="discover" data-tooltip="Discover" aria-label="Discover" aria-current="page">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1.5"></rect><rect x="14" y="3" width="7" height="7" rx="1.5"></rect><rect x="14" y="14" width="7" height="7" rx="1.5"></rect><rect x="3" y="14" width="7" height="7" rx="1.5"></rect></svg>
+          </a>
+          <a href="#genre-explorer" class="rail-btn" data-page="genre-explorer" data-tooltip="Genre Explorer" aria-label="Genre Explorer">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 2 7 12 12 22 7 12 2"></polygon><polyline points="2 17 12 22 22 17"></polyline><polyline points="2 12 12 17 22 12"></polyline></svg>
+          </a>
+          <a href="#popularity-lab" class="rail-btn" data-page="popularity-lab" data-tooltip="Popularity Lab" aria-label="Popularity Lab">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="20" x2="18" y2="10"></line><line x1="12" y1="20" x2="12" y2="4"></line><line x1="6" y1="20" x2="6" y2="14"></line></svg>
+          </a>
+          <a href="#track-explorer" class="rail-btn" data-page="track-explorer" data-tooltip="Track Explorer" aria-label="Track Explorer">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+          </a>
+        </div>
+
+        <div class="rail-capsule">
+          <button id="rail-focus-filters-btn" type="button" class="rail-btn" data-tooltip="Buka / Tutup Filter" aria-label="Buka atau tutup filter">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"></polygon></svg>
+          </button>
+          <button id="rail-reset-filters-btn" type="button" class="rail-btn" data-tooltip="Reset Filter" aria-label="Reset Filter">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="1 4 1 10 7 10"></polyline><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"></path></svg>
+          </button>
+        </div>
+      </aside>
+
+      <!-- Main Column -->
+      <div class="main-wrapper">
+        <input id="csv-upload-input" type="file" accept=".csv,text/csv" class="hidden" />
+
+        <!-- Minimal Page Intro -->
+        <div class="page-intro-row">
+          <h1 id="page-title" class="page-title">Discover <span class="page-title-muted">Overview</span></h1>
+          <div class="page-intro-actions">
+            <button id="toggle-filter-btn" type="button" class="btn btn-outline btn-sm" aria-expanded="false">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"></polygon></svg>
+              <span>Filter</span>
+            </button>
+            <button id="global-reset-btn" type="button" class="btn btn-ghost btn-sm hidden">Reset</button>
+          </div>
+        </div>
+
+        <!-- Collapsible Global Filter Strip (Hidden by default for clean canvas) -->
+        <section id="global-filter-bar" class="global-filter-bar hidden" aria-label="Global Filters">
+          <div class="global-filter-inner">
+            <div id="global-genre-control-group" class="control-group control-group--inline">
+              <span class="control-label">Genre</span>
+              <div id="global-genre-multiselect"></div>
+            </div>
+
+            <div id="global-pop-control-group" class="control-group control-group--inline">
+              <span class="control-label">Popularity</span>
+              <div class="range-pair">
+                <input id="global-pop-min-num" type="number" class="range-num-input" min="0" max="100" value="0" aria-label="Popularity minimum" />
+                <div class="dual-slider-wrap">
+                  <div class="dual-slider-track"></div>
+                  <div id="global-pop-fill" class="dual-slider-fill"></div>
+                  <input id="global-pop-min-range" type="range" min="0" max="100" value="0" aria-label="Slider popularity minimum" />
+                  <input id="global-pop-max-range" type="range" min="0" max="100" value="100" aria-label="Slider popularity maksimum" />
+                </div>
+                <input id="global-pop-max-num" type="number" class="range-num-input" min="0" max="100" value="100" aria-label="Popularity maksimum" />
+              </div>
+            </div>
+
+            <div id="global-explicit-control-group" class="control-group control-group--inline">
+              <div id="global-explicit-segmented" class="segmented" role="group" aria-label="Status explicit">
+                <button type="button" class="segmented-btn is-active" data-explicit="all">All</button>
+                <button type="button" class="segmented-btn" data-explicit="non_explicit">Clean</button>
+                <button type="button" class="segmented-btn" data-explicit="explicit">Explicit</button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <main class="main-content">
+          <div id="cdn-warning-banner" class="info-banner is-warn hidden">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path><line x1="12" y1="9" x2="12" y2="13"></line><line x1="12" y1="17" x2="12.01" y2="17"></line></svg>
+            <div id="cdn-warning-text"></div>
+          </div>
+
+          <!-- Empty/Recovery State (only visible if data/processed is missing) -->
+          <section id="app-setup-state" class="hidden">
+            <div id="setup-state-banner" class="state-panel">
+              <div class="state-panel-icon">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline></svg>
+              </div>
+              <h3 id="setup-state-title">Dataset Belum Tersedia</h3>
+              <p id="setup-state-message"></p>
+              <div style="display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin-top:4px;">
+                <button id="setup-upload-csv-btn" type="button" class="btn btn-primary btn-sm">Pilih File CSV</button>
+                <button id="setup-retry-btn" type="button" class="btn btn-outline btn-sm">Muat Ulang</button>
+              </div>
+            </div>
+          </section>
+
+          <div id="app-views-container">
+            <!-- ==================== VIEW 1: DISCOVER ==================== -->
+            <section id="view-discover" class="view-section is-active" aria-label="Discover">
+              <div class="kpi-grid">
+                <article class="kpi-card kpi-card--hero">
+                  <div class="kpi-top">
+                    <span class="kpi-label">Total Tracks</span>
+                  </div>
+                  <div id="kpi-total-tracks" class="kpi-value num-tabular">—</div>
+                  <div id="kpi-tracks-sub" class="kpi-meta">—</div>
+                </article>
+
+                <article class="kpi-card">
+                  <div class="kpi-top">
+                    <span class="kpi-label">Genres</span>
+                  </div>
+                  <div id="kpi-total-genres" class="kpi-value num-tabular">—</div>
+                  <div id="kpi-genres-sub" class="kpi-meta">—</div>
+                </article>
+
+                <article class="kpi-card">
+                  <div class="kpi-top">
+                    <span class="kpi-label">Avg Popularity</span>
+                  </div>
+                  <div id="kpi-avg-popularity" class="kpi-value num-tabular">—</div>
+                  <div id="kpi-pop-sub" class="kpi-meta">—</div>
+                </article>
+
+                <article class="kpi-card">
+                  <div class="kpi-top">
+                    <span class="kpi-label">Avg Duration</span>
+                  </div>
+                  <div id="kpi-avg-duration" class="kpi-value num-tabular">—</div>
+                  <div id="kpi-dur-sub" class="kpi-meta">—</div>
+                </article>
+
+                <article class="kpi-card">
+                  <div class="kpi-top">
+                    <span class="kpi-label">Explicit</span>
+                  </div>
+                  <div id="kpi-explicit-pct" class="kpi-value num-tabular">—</div>
+                  <div id="kpi-explicit-sub" class="kpi-meta">—</div>
+                </article>
+              </div>
+
+              <div id="discover-empty-state" class="state-panel hidden">
+                <h3>Tidak Ada Data</h3>
+                <p>Kombinasi filter aktif menghasilkan 0 lagu.</p>
+                <button type="button" class="btn btn-primary btn-sm js-reset-from-empty">Reset Filter</button>
+              </div>
+
+              <div id="discover-charts-content" class="grid-1col">
+                <div class="grid-2col">
+                  <article class="card">
+                    <div class="card-header">
+                      <div class="card-title-group">
+                        <h2 class="card-title">Genre Distribution</h2>
+                      </div>
+                      <div class="card-controls">
+                        <select id="discover-genre-sort" class="select-control select-sm" aria-label="Urutkan genre">
+                          <option value="desc" selected>Terbanyak</option>
+                          <option value="asc">Tersedikit</option>
+                          <option value="alpha_asc">A → Z</option>
+                          <option value="alpha_desc">Z → A</option>
+                        </select>
+                        <select id="discover-genre-topn" class="select-control select-sm" aria-label="Batas genre">
+                          <option value="15">Top 15</option>
+                          <option value="20" selected>Top 20</option>
+                          <option value="30">Top 30</option>
+                          <option value="0">Semua</option>
+                        </select>
+                      </div>
+                    </div>
+                    <div class="card-body">
+                      <div class="chart-scroll">
+                        <div id="chart-discover-genre-dist" class="chart-box"></div>
+                      </div>
+                    </div>
+                  </article>
+
+                  <article class="card">
+                    <div class="card-header">
+                      <div class="card-title-group">
+                        <h2 class="card-title">Popularity Distribution</h2>
+                      </div>
+                      <div class="card-controls">
+                        <select id="discover-pop-bins" class="select-control select-sm" aria-label="Ukuran bin">
+                          <option value="5" selected>Bin 5</option>
+                          <option value="10">Bin 10</option>
+                          <option value="20">Bin 20</option>
+                        </select>
+                      </div>
+                    </div>
+                    <div class="card-body">
+                      <div id="chart-discover-pop-hist" class="chart-box"></div>
+                    </div>
+                    <div id="discover-pop-hist-note" class="card-footer-note"></div>
+                  </article>
+                </div>
+
+                <div class="grid-asymmetric">
+                  <article class="card">
+                    <div class="card-header">
+                      <div class="card-title-group">
+                        <h2 class="card-title">Popularity by Genre</h2>
+                        <p id="discover-pop-metric-note" class="card-subtitle">Median</p>
+                      </div>
+                      <div class="card-controls">
+                        <div id="discover-pop-metric" class="segmented" role="group" aria-label="Metrik popularitas">
+                          <button type="button" class="segmented-btn is-active" data-metric="median">Median</button>
+                          <button type="button" class="segmented-btn" data-metric="mean">Mean</button>
+                        </div>
+                        <select id="discover-pop-rank-sort" class="select-control select-sm" aria-label="Urutan">
+                          <option value="desc" selected>Tertinggi</option>
+                          <option value="asc">Terendah</option>
+                        </select>
+                        <select id="discover-pop-rank-topn" class="select-control select-sm" aria-label="Jumlah genre">
+                          <option value="15">Top 15</option>
+                          <option value="20" selected>Top 20</option>
+                          <option value="30">Top 30</option>
+                          <option value="0">Semua</option>
+                        </select>
+                      </div>
+                    </div>
+                    <div class="card-body">
+                      <div class="chart-scroll">
+                        <div id="chart-discover-pop-genre" class="chart-box"></div>
+                      </div>
+                    </div>
+                  </article>
+
+                  <article class="card">
+                    <div class="card-header">
+                      <div class="card-title-group">
+                        <h2 class="card-title">Explicit Split</h2>
+                      </div>
+                    </div>
+                    <div class="card-body">
+                      <div id="chart-discover-explicit-donut" class="chart-box"></div>
+                    </div>
+                  </article>
+                </div>
+              </div>
+            </section>
+
+            <!-- ==================== VIEW 2: GENRE EXPLORER ==================== -->
+            <section id="view-genre-explorer" class="view-section" aria-label="Genre Explorer">
+              <div id="ge-empty-state" class="state-panel hidden">
+                <h3>Tidak Ada Data Genre</h3>
+                <p>Reset filter aktif untuk membandingkan genre.</p>
+                <button type="button" class="btn btn-primary btn-sm js-reset-from-empty">Reset Filter</button>
+              </div>
+
+              <div id="ge-charts-content" class="grid-1col">
+                <article class="card">
+                  <div class="card-header">
+                    <div class="card-title-group">
+                      <h2 class="card-title">Audio Features Heatmap</h2>
+                    </div>
+                    <div class="card-controls">
+                      <div id="ge-heatmap-metric" class="segmented">
+                        <button type="button" class="segmented-btn is-active" data-metric="mean">Mean</button>
+                        <button type="button" class="segmented-btn" data-metric="median">Median</button>
+                      </div>
+                      <select id="ge-heatmap-sort-feature" class="select-control select-sm" aria-label="Urutkan fitur"></select>
+                      <select id="ge-heatmap-topn" class="select-control select-sm" aria-label="Jumlah genre">
+                        <option value="15">Top 15</option>
+                        <option value="25" selected>Top 25</option>
+                        <option value="40">Top 40</option>
+                        <option value="0">Semua</option>
+                      </select>
+                    </div>
+                  </div>
+                  <div class="card-body" style="display:flex;flex-direction:column;gap:12px;">
+                    <div id="ge-heatmap-feature-checks" style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;"></div>
+                    <div class="chart-scroll chart-scroll--tall">
+                      <div id="chart-genre-heatmap" class="chart-box chart-box-tall"></div>
+                    </div>
+                  </div>
+                </article>
+
+                <div class="grid-2col">
+                  <article class="card">
+                    <div class="card-header">
+                      <div class="card-title-group">
+                        <h2 class="card-title">Genre Profile Radar</h2>
+                        <p id="ge-radar-limit-note" class="card-subtitle">Maks. 3 genre · skala 0–1</p>
+                      </div>
+                      <div class="card-controls">
+                        <div id="ge-radar-metric" class="segmented">
+                          <button type="button" class="segmented-btn is-active" data-metric="mean">Mean</button>
+                          <button type="button" class="segmented-btn" data-metric="median">Median</button>
+                        </div>
+                      </div>
+                    </div>
+                    <div class="card-body" style="display:flex;flex-direction:column;gap:12px;">
+                      <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;">
+                        <div id="ge-radar-multiselect"></div>
+                        <div id="ge-radar-chips" class="chip-list"></div>
+                      </div>
+                      <div id="chart-genre-radar" class="chart-box chart-box-radar"></div>
+                    </div>
+                  </article>
+
+                  <article class="card">
+                    <div class="card-header">
+                      <div class="card-title-group">
+                        <h2 class="card-title">Feature Comparison</h2>
+                      </div>
+                      <div class="card-controls">
+                        <select id="ge-bar-feature" class="select-control select-sm" aria-label="Fitur"></select>
+                        <div id="ge-bar-metric" class="segmented">
+                          <button type="button" class="segmented-btn is-active" data-metric="mean">Mean</button>
+                          <button type="button" class="segmented-btn" data-metric="median">Median</button>
+                        </div>
+                        <select id="ge-bar-sort" class="select-control select-sm" aria-label="Urutan">
+                          <option value="desc" selected>Tertinggi</option>
+                          <option value="asc">Terendah</option>
+                        </select>
+                        <select id="ge-bar-topn" class="select-control select-sm" aria-label="Jumlah genre">
+                          <option value="15">Top 15</option>
+                          <option value="20" selected>Top 20</option>
+                          <option value="30">Top 30</option>
+                          <option value="0">Semua</option>
+                        </select>
+                      </div>
+                    </div>
+                    <div class="card-body">
+                      <div class="chart-scroll">
+                        <div id="chart-genre-feature-bar" class="chart-box"></div>
+                      </div>
+                    </div>
+                  </article>
+                </div>
+
+                <!-- Genre Detail Panel -->
+                <article id="genre-detail-card" class="card">
+                  <div class="card-header">
+                    <div class="card-title-group">
+                      <h2 class="card-title">Genre Detail</h2>
+                    </div>
+                    <div class="card-controls">
+                      <select id="ge-detail-genre-select" class="select-control select-sm" aria-label="Pilih genre"></select>
+                      <button id="ge-detail-add-radar" type="button" class="btn btn-outline btn-sm">+ Radar</button>
+                      <button id="ge-detail-open-tracks" type="button" class="btn btn-primary btn-sm">Lihat Lagu</button>
+                    </div>
+                  </div>
+                  <div class="card-body">
+                    <div id="ge-detail-stats" class="detail-stats-row"></div>
+                    <div id="ge-detail-top-tracks"></div>
+                  </div>
+                </article>
+              </div>
+            </section>
+
+            <!-- ==================== VIEW 3: POPULARITY LAB ==================== -->
+            <section id="view-popularity-lab" class="view-section" aria-label="Popularity Lab">
+              <div id="pl-empty-state" class="state-panel hidden">
+                <h3>Tidak Ada Data</h3>
+                <p>Filter menghasilkan 0 lagu.</p>
+                <button type="button" class="btn btn-primary btn-sm js-reset-from-empty">Reset Filter</button>
+              </div>
+
+              <div id="pl-charts-content" class="grid-1col">
+                <article class="card">
+                  <div class="card-header">
+                    <div class="card-title-group">
+                      <h2 class="card-title">Audio Features vs Popularity</h2>
+                      <p id="pl-scatter-status" class="card-subtitle"></p>
+                    </div>
+                    <div class="card-controls">
+                      <select id="pl-scatter-x" class="select-control select-sm" aria-label="Sumbu X"></select>
+                      <select id="pl-scatter-y" class="select-control select-sm" aria-label="Sumbu Y"></select>
+                      <select id="pl-scatter-color" class="select-control select-sm" aria-label="Pewarnaan"></select>
+                      <select id="pl-scatter-sample" class="select-control select-sm" aria-label="Batas titik">
+                        <option value="10000">10k titik</option>
+                        <option value="25000" selected>25k titik</option>
+                        <option value="0">Semua</option>
+                      </select>
+                    </div>
+                  </div>
+                  <div class="card-body">
+                    <div id="chart-pl-scatter" class="chart-box chart-box-tall"></div>
+                  </div>
+                </article>
+
+                <div class="grid-2col">
+                  <article class="card">
+                    <div class="card-header">
+                      <div class="card-title-group">
+                        <h2 class="card-title">Correlation Matrix</h2>
+                        <p class="card-subtitle">Pearson r · asosiasi linear, bukan sebab-akibat</p>
+                      </div>
+                    </div>
+                    <div class="card-body">
+                      <div id="chart-pl-corr" class="chart-box chart-box-tall"></div>
+                    </div>
+                  </article>
+
+                  <article class="card">
+                    <div class="card-header">
+                      <div class="card-title-group">
+                        <h2 class="card-title">Popularity by Genre</h2>
+                        <p id="pl-box-note" class="card-subtitle"></p>
+                      </div>
+                      <div class="card-controls">
+                        <div id="pl-box-multiselect"></div>
+                        <button id="pl-box-sync-global" type="button" class="btn btn-outline btn-sm">Sync</button>
+                      </div>
+                    </div>
+                    <div class="card-body">
+                      <div id="chart-pl-boxplot" class="chart-box chart-box-tall"></div>
+                    </div>
+                  </article>
+                </div>
+              </div>
+            </section>
+
+            <!-- ==================== VIEW 4: TRACK EXPLORER ==================== -->
+            <section id="view-track-explorer" class="view-section" aria-label="Track Explorer">
+              <article class="card">
+                <div class="card-header">
+                  <div class="card-title-group">
+                    <h2 class="card-title">Track Filter</h2>
+                  </div>
+                  <div class="card-controls">
+                    <span id="te-match-count" class="badge badge-genre num-tabular">0 lagu</span>
+                    <button id="te-reset-local-btn" type="button" class="btn btn-outline btn-sm">Reset</button>
+                  </div>
+                </div>
+                <div class="card-body">
+                  <div class="track-filters-grid">
+                    <div class="control-group" style="grid-column: span 2;">
+                      <label for="te-search-input" class="control-label">Cari Lagu / Artis</label>
+                      <input id="te-search-input" type="search" class="input-control" placeholder="Nama lagu atau artis..." />
+                    </div>
+
+                    <div id="te-tempo-group" class="control-group">
+                      <span class="control-label">Tempo (BPM)</span>
+                      <div class="range-pair">
+                        <input id="te-tempo-min" type="number" step="1" class="range-num-input" aria-label="Tempo min" />
+                        <span class="range-sep">–</span>
+                        <input id="te-tempo-max" type="number" step="1" class="range-num-input" aria-label="Tempo max" />
+                      </div>
+                    </div>
+
+                    <div id="te-duration-group" class="control-group">
+                      <span class="control-label">Duration (min)</span>
+                      <div class="range-pair">
+                        <input id="te-dur-min" type="number" step="0.5" class="range-num-input" aria-label="Duration min" />
+                        <span class="range-sep">–</span>
+                        <input id="te-dur-max" type="number" step="0.5" class="range-num-input" aria-label="Duration max" />
+                      </div>
+                    </div>
+
+                    <div id="te-energy-group" class="control-group">
+                      <span class="control-label">Energy</span>
+                      <div class="range-pair">
+                        <input id="te-energy-min" type="number" step="0.05" min="0" max="1" class="range-num-input" aria-label="Energy min" />
+                        <span class="range-sep">–</span>
+                        <input id="te-energy-max" type="number" step="0.05" min="0" max="1" class="range-num-input" aria-label="Energy max" />
+                      </div>
+                    </div>
+
+                    <div id="te-dance-group" class="control-group">
+                      <span class="control-label">Danceability</span>
+                      <div class="range-pair">
+                        <input id="te-dance-min" type="number" step="0.05" min="0" max="1" class="range-num-input" aria-label="Danceability min" />
+                        <span class="range-sep">–</span>
+                        <input id="te-dance-max" type="number" step="0.05" min="0" max="1" class="range-num-input" aria-label="Danceability max" />
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </article>
+
+              <div id="te-empty-state" class="state-panel hidden">
+                <h3>Tidak Ada Lagu Cocok</h3>
+                <p>Ubah kata kunci atau longgarkan rentang filter.</p>
+                <div style="display:flex;flex-wrap:wrap;gap:10px;justify-content:center;">
+                  <button id="te-empty-reset-local-btn" type="button" class="btn btn-outline btn-sm">Reset Lokal</button>
+                  <button type="button" class="btn btn-primary btn-sm js-reset-from-empty">Reset Global</button>
+                </div>
+              </div>
+
+              <article id="te-table-wrapper" class="card">
+                <div class="card-header">
+                  <div class="card-title-group">
+                    <h2 class="card-title">Tracks</h2>
+                  </div>
+                  <div class="card-controls">
+                    <select id="te-page-size" class="select-control select-sm" aria-label="Baris per halaman">
+                      <option value="25" selected>25 / hal</option>
+                      <option value="50">50 / hal</option>
+                      <option value="100">100 / hal</option>
+                    </select>
+                  </div>
+                </div>
+                <div class="card-body">
+                  <div class="table-scroll">
+                    <table class="data-table">
+                      <thead id="te-table-head"></thead>
+                      <tbody id="te-table-body"></tbody>
+                    </table>
+                  </div>
+                  <div class="pagination-bar">
+                    <span id="te-page-info" class="num-tabular">—</span>
+                    <div class="pagination-controls">
+                      <button id="te-prev-page" type="button" class="btn btn-outline btn-sm">Prev</button>
+                      <button id="te-next-page" type="button" class="btn btn-outline btn-sm">Next</button>
+                    </div>
+                  </div>
+                </div>
+              </article>
+            </section>
+          </div>
+        </main>
+      </div>
+    </div>
+  </div>
+
+  <!-- Loading Overlay -->
+  <div id="loading-overlay" class="loading-overlay" role="status" aria-live="polite">
+    <div class="loading-card">
+      <div style="display:flex;align-items:center;gap:12px;">
+        <div class="spinner"></div>
+        <div>
+          <h3 style="font-size:15px;">Memuat SOUNDSTATS</h3>
+          <p id="loading-message" style="font-size:12px;color:var(--text-secondary);">Menyiapkan data...</p>
+        </div>
+      </div>
+      <div class="progress-track">
+        <div id="loading-progress-fill" class="progress-fill"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Track Detail Modal -->
+  <div id="track-detail-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="tm-track-title">
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <div>
+          <h2 id="tm-track-title" class="card-title">Track Title</h2>
+          <p id="tm-track-artist" class="card-subtitle">Artist</p>
+        </div>
+        <button type="button" class="btn btn-ghost btn-sm" data-close-modal="track-detail-modal" aria-label="Tutup">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div id="tm-meta-grid" class="meta-kv-grid"></div>
+        <div class="card" style="background:#F7FBF8;">
+          <div class="card-header">
+            <div class="card-title-group">
+              <h3 class="card-title" style="font-size:14px;">Audio Profile (0.0 – 1.0)</h3>
+            </div>
+          </div>
+          <div class="card-body">
+            <div id="tm-radar-chart" class="chart-box" style="min-height:330px;"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="assets/js/app.js"></script>
+</body>
+</html>

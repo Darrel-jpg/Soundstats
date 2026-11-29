@@ -1,0 +1,89 @@
+/* ==========================================================================
+   SOUNDSTATS Design System Tokens — Minimalist Light Green & White
+   ========================================================================== */
+
+:root {
+  /* Core Palette */
+  --bg-primary: #F4F7F5;
+  --bg-secondary: #FFFFFF;
+  --bg-card: #FFFFFF;
+  --accent-primary: #0E8345;
+  --accent-secondary: #169C54;
+  --text-primary: #14221B;
+  --text-secondary: #687870;
+  --border-color: #E6EDE9;
+
+  /* Restrained Green-White Gradients */
+  --bg-canvas-gradient: linear-gradient(165deg, #F7FAF8 0%, #EEF4F0 100%);
+  --bg-hero-gradient: linear-gradient(135deg, #0C743D 0%, #13904E 55%, #20AA62 100%);
+  --bg-surface-tint: linear-gradient(145deg, #FFFFFF 0%, #F7FCF9 100%);
+
+  --bg-elevated: #FFFFFF;
+  --bg-hover: #F2F8F4;
+  --bg-input: #F6F9F7;
+  --border-strong: #D1DDD6;
+  --text-muted: #8B9B92;
+  --accent-dim: #E8F5ED;
+  --accent-border: #B9E0C8;
+  --accent-hover: #0B6B38;
+
+  --status-info: #0284C7;
+  --status-warn: #D97706;
+  --status-danger: #DC2626;
+  --status-danger-bg: #FEF2F2;
+  --status-warn-bg: #FFFBEB;
+
+  /* Categorical Chart Palette */
+  --chart-1: #0E8345;
+  --chart-2: #16A34A;
+  --chart-3: #0284C7;
+  --chart-4: #D97706;
+  --chart-5: #7C3AED;
+  --chart-6: #0D9488;
+  --chart-7: #DC2626;
+  --chart-8: #65A30D;
+
+  /* Typography */
+  --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --font-mono: 'JetBrains Mono', 'Cascadia Code', Consolas, monospace;
+
+  --text-xs: 0.75rem;
+  --text-sm: 0.8125rem;
+  --text-base: 0.9375rem;
+  --text-lg: 1rem;
+  --text-xl: 1.25rem;
+  --text-2xl: 1.75rem;
+
+  /* Spacing */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+
+  /* Radii & Shadows */
+  --radius-sm: 10px;
+  --radius-md: 14px;
+  --radius-lg: 22px;
+  --radius-pill: 9999px;
+
+  --shadow-sm: 0 2px 8px rgba(16, 40, 28, 0.035);
+  --shadow-md: 0 6px 20px rgba(16, 40, 28, 0.05);
+  --shadow-lg: 0 18px 44px rgba(16, 40, 28, 0.12);
+
+  /* Layout Dimensions */
+  --rail-width: 64px;
+  --headbar-height: 62px;
+
+  /* Motion */
+  --ease-fast: 150ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  --ease-base: 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
+
+  /* Z-index */
+  --z-sticky: 25;
+  --z-dropdown: 50;
+  --z-sidebar: 65;
+  --z-modal: 90;
+}

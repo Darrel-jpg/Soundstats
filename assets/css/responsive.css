@@ -1,0 +1,104 @@
+/* ==========================================================================
+   Responsive Breakpoints (Desktop, Tablet, Mobile)
+   ========================================================================== */
+
+@media (max-width: 1280px) {
+  .kpi-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .kpi-card--hero {
+    grid-column: 1 / -1;
+  }
+
+  .grid-asymmetric {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 1024px) {
+  .headbar {
+    flex-wrap: wrap;
+    border-radius: var(--radius-md);
+  }
+
+  .headbar-nav {
+    order: 3;
+    width: 100%;
+    justify-content: flex-start;
+  }
+}
+
+@media (max-width: 960px) {
+  .app-shell {
+    padding: var(--space-3) var(--space-4) var(--space-5);
+  }
+
+  .sidebar-rail {
+    position: fixed;
+    left: 14px;
+    top: 86px;
+    transform: translateX(-140%);
+  }
+
+  .sidebar-rail.is-open {
+    transform: translateX(0);
+  }
+
+  .sidebar-backdrop.is-open {
+    display: block;
+  }
+
+  .mobile-menu-btn {
+    display: inline-flex;
+  }
+
+  .grid-2col {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 640px) {
+  .app-shell {
+    padding: var(--space-2) var(--space-3) var(--space-4);
+  }
+
+  .headbar {
+    padding: 10px 12px;
+    top: 8px;
+  }
+
+  .status-pill {
+    display: none;
+  }
+
+  .kpi-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .global-filter-inner {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .multi-select {
+    min-width: 0;
+    width: 100%;
+  }
+
+  .dual-slider-wrap {
+    width: 100%;
+  }
+
+  .chart-box {
+    min-height: 300px;
+  }
+
+  .chart-box-tall {
+    min-height: 360px;
+  }
+
+  .modal-dialog {
+    max-height: 94vh;
+  }
+}
