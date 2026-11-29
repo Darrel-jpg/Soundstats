@@ -9,7 +9,7 @@ import {
   hasColumn,
   recomputeGlobalFilter,
 } from './data-state.js';
-import { CHART_PALETTE, hexToRgba, renderPlot, showChartNotice } from './charts.js';
+import { renderPlot, showChartNotice } from './charts.js';
 import { toggleGlobalExplicit, toggleGlobalGenre } from './filters.js';
 
 let initialized = false;
@@ -18,22 +18,10 @@ export function initDiscover() {
   if (initialized) return;
   initialized = true;
 
-  const genreSort = document.getElementById('discover-genre-sort');
-  const genreTopN = document.getElementById('discover-genre-topn');
   const popBins = document.getElementById('discover-pop-bins');
   const popMetricBtns = document.getElementById('discover-pop-metric');
   const popRankSort = document.getElementById('discover-pop-rank-sort');
   const popRankTopN = document.getElementById('discover-pop-rank-topn');
-
-  genreSort.addEventListener('change', () => {
-    AppState.pageState.discover.genreSort = genreSort.value;
-    renderGenreDistribution();
-  });
-
-  genreTopN.addEventListener('change', () => {
-    AppState.pageState.discover.genreTopN = Number(genreTopN.value);
-    renderGenreDistribution();
-  });
 
   popBins.addEventListener('change', () => {
     AppState.pageState.discover.popBinSize = Number(popBins.value);
@@ -66,21 +54,19 @@ export function renderDiscover() {
   initDiscover();
 
   const stats = AppState.filteredStats;
-  const base = AppState.baselineStats;
 
   const emptyBanner = document.getElementById('discover-empty-state');
   const contentWrap = document.getElementById('discover-charts-content');
   if (stats.totalTracks === 0) {
     emptyBanner.classList.remove('hidden');
     contentWrap.classList.add('hidden');
-    updateKpis(stats, base);
+    updateKpis(stats);
     return;
   }
   emptyBanner.classList.add('hidden');
   contentWrap.classList.remove('hidden');
 
-  updateKpis(stats, base);
-  renderGenreDistribution();
+  updateKpis(stats);
   renderPopularityHistogram();
   renderPopularityByGenre();
   renderExplicitDonut();
@@ -122,81 +108,6 @@ function updateKpis(stats) {
   document.getElementById('kpi-explicit-sub').textContent = hasColumn('explicit')
     ? `${formatNumber(stats.explicitCount)} lagu`
     : '—';
-}
-
-async function renderGenreDistribution() {
-  if (!hasColumn('track_genre')) {
-    showChartNotice('chart-discover-genre-dist', 'Kolom track_genre tidak tersedia pada dataset.');
-    return;
-  }
-
-  const { genreSort, genreTopN } = AppState.pageState.discover;
-  let items = [...AppState.filteredStats.genreStats];
-
-  items.sort((a, b) => {
-    if (genreSort === 'desc') return b.count - a.count || a.genre.localeCompare(b.genre);
-    if (genreSort === 'asc') return a.count - b.count || a.genre.localeCompare(b.genre);
-    if (genreSort === 'alpha_asc') return a.genre.localeCompare(b.genre);
-    return b.genre.localeCompare(a.genre);
-  });
-
-  if (genreTopN > 0 && items.length > genreTopN) {
-    items = items.slice(0, genreTopN);
-  }
-
-  // Reverse for horizontal bar chart so #1 sits at the top
-  const plotItems = [...items].reverse();
-  const selectedSet = AppState.globalFilters.selectedGenres;
-  const totalTracks = AppState.filteredStats.totalTracks || 1;
-  const maxCount = Math.max(1, ...plotItems.map((it) => it.count));
-
-  const colors = plotItems.map((it, idx) => {
-    const baseHex = CHART_PALETTE[(plotItems.length - 1 - idx) % CHART_PALETTE.length];
-    if (selectedSet.size === 0 || selectedSet.has(it.genreIdx)) {
-      return baseHex;
-    }
-    return hexToRgba(baseHex, 0.25);
-  });
-
-  const trace = {
-    type: 'bar',
-    orientation: 'h',
-    x: plotItems.map((it) => it.count),
-    y: plotItems.map((it) => it.genre),
-    text: plotItems.map((it) => formatNumber(it.count)),
-    textposition: 'outside',
-    textfont: { size: 11, color: '#5B6D63' },
-    cliponaxis: false,
-    customdata: plotItems.map((it) => [
-      it.genreIdx,
-      ((it.count / totalTracks) * 100).toFixed(2),
-      it.mean.popularity?.toFixed(1) ?? '—',
-    ]),
-    marker: { color: colors, line: { width: 0 } },
-    hovertemplate:
-      '<b>%{y}</b><br>%{x:,} lagu (%{customdata[1]}%) · Avg pop %{customdata[2]}<extra></extra>',
-  };
-
-  // Explicit height inside layout + container prevents Plotly.react sizing bugs on Top N change
-  const chartHeight = Math.max(360, plotItems.length * 25 + 68);
-  const container = document.getElementById('chart-discover-genre-dist');
-  container.style.height = `${chartHeight}px`;
-
-  const plotEl = await renderPlot('chart-discover-genre-dist', [trace], {
-    height: chartHeight,
-    margin: { t: 10, r: 54, b: 40, l: 120 },
-    xaxis: { title: { text: 'Tracks' }, range: [0, maxCount * 1.15] },
-    yaxis: { title: { text: '' }, dtick: 1, autorange: true },
-  });
-
-  if (plotEl) {
-    plotEl.removeAllListeners?.('plotly_click');
-    plotEl.on('plotly_click', (data) => {
-      const pt = data.points?.[0];
-      if (!pt || !pt.customdata) return;
-      toggleGlobalGenre(pt.customdata[0]);
-    });
-  }
 }
 
 function getBinTierColor(binMidpoint) {

@@ -84,37 +84,6 @@ export function initGenreExplorer() {
     renderGenreRadar();
   });
 
-  // Feature Bar controls
-  const barFeature = document.getElementById('ge-bar-feature');
-  const barMetric = document.getElementById('ge-bar-metric');
-  const barSort = document.getElementById('ge-bar-sort');
-  const barTopN = document.getElementById('ge-bar-topn');
-
-  barFeature.addEventListener('change', () => {
-    AppState.pageState.genreExplorer.barFeature = barFeature.value;
-    renderFeatureBar();
-  });
-
-  barMetric.addEventListener('click', (event) => {
-    const btn = event.target.closest('button[data-metric]');
-    if (!btn) return;
-    AppState.pageState.genreExplorer.barMetric = btn.dataset.metric;
-    for (const b of barMetric.querySelectorAll('button')) {
-      b.classList.toggle('is-active', b === btn);
-    }
-    renderFeatureBar();
-  });
-
-  barSort.addEventListener('change', () => {
-    AppState.pageState.genreExplorer.barSort = barSort.value;
-    renderFeatureBar();
-  });
-
-  barTopN.addEventListener('change', () => {
-    AppState.pageState.genreExplorer.barTopN = Number(barTopN.value);
-    renderFeatureBar();
-  });
-
   // Detail panel genre select + buttons
   const detailSelect = document.getElementById('ge-detail-genre-select');
   detailSelect.addEventListener('change', () => {
@@ -161,7 +130,6 @@ export function renderGenreExplorer() {
   syncGenreControls();
   renderHeatmap();
   renderGenreRadar();
-  renderFeatureBar();
   renderGenreDetailPanel();
 
   AppState.dirtyPages.delete('genre-explorer');
@@ -201,16 +169,6 @@ function syncGenreControls() {
   const sortCandidates = [...availUnitFeatures, ...(hasColumn('popularity') ? ['popularity'] : [])];
   hmSortFeature.innerHTML = sortCandidates
     .map((f) => `<option value="${f}" ${f === geState.heatmapSortFeature ? 'selected' : ''}>Urutkan: ${f}</option>`)
-    .join('');
-
-  // Populate Bar feature dropdown
-  const barFeature = document.getElementById('ge-bar-feature');
-  const barCandidates = [
-    ...availUnitFeatures,
-    ...['popularity', 'loudness', 'tempo', 'duration_minutes'].filter((f) => hasColumn(f)),
-  ];
-  barFeature.innerHTML = barCandidates
-    .map((f) => `<option value="${f}" ${f === geState.barFeature ? 'selected' : ''}>${f}</option>`)
     .join('');
 
   // Populate Detail Genre Select
@@ -395,85 +353,11 @@ async function renderGenreRadar() {
   await renderRadarChart('chart-genre-radar', seriesList, features);
 }
 
-async function renderFeatureBar() {
-  const geState = AppState.pageState.genreExplorer;
-  const feature = geState.barFeature;
-  if (!hasColumn(feature)) {
-    showChartNotice('chart-genre-feature-bar', `Fitur ${feature} tidak tersedia.`);
-    return;
-  }
-
-  const metric = geState.barMetric;
-  let items = [...AppState.filteredStats.genreStats];
-  items.sort((a, b) => {
-    const va = a[metric][feature] ?? 0;
-    const vb = b[metric][feature] ?? 0;
-    return geState.barSort === 'desc' ? vb - va : va - vb;
-  });
-
-  if (geState.barTopN > 0 && items.length > geState.barTopN) {
-    items = items.slice(0, geState.barTopN);
-  }
-
-  const plotItems = [...items].reverse();
-  const detailIdx = geState.detailGenreIdx;
-  const values = plotItems.map((g) => Number((g[metric][feature] ?? 0).toFixed(4)));
-  const minVal = Math.min(0, ...values);
-  const maxVal = Math.max(0, ...values);
-  const decimals = feature === 'tempo' || feature === 'popularity' || feature === 'loudness' ? 1 : 2;
-
-  const trace = {
-    type: 'bar',
-    orientation: 'h',
-    x: values,
-    y: plotItems.map((g) => g.genre),
-    text: values.map((v) => v.toFixed(decimals)),
-    textposition: 'outside',
-    textfont: { size: 11, color: '#5B6D63' },
-    cliponaxis: false,
-    customdata: plotItems.map((g) => [g.genreIdx, g.count]),
-    marker: {
-      color: plotItems.map((g, idx) => CHART_PALETTE[(plotItems.length - 1 - idx) % CHART_PALETTE.length]),
-      line: {
-        color: plotItems.map((g) => (g.genreIdx === detailIdx ? '#14221B' : 'rgba(0,0,0,0)')),
-        width: plotItems.map((g) => (g.genreIdx === detailIdx ? 2 : 0)),
-      },
-    },
-    hovertemplate:
-      `<b>%{y}</b><br>${feature}: <b>%{x}</b> (n=%{customdata[1]:,})<extra></extra>`,
-  };
-
-  const chartHeight = Math.max(360, plotItems.length * 25 + 68);
-  const container = document.getElementById('chart-genre-feature-bar');
-  container.style.height = `${chartHeight}px`;
-
-  const span = maxVal - minVal || 1;
-  const plotEl = await renderPlot('chart-genre-feature-bar', [trace], {
-    height: chartHeight,
-    margin: { t: 10, r: 50, b: 42, l: 120 },
-    xaxis: {
-      title: { text: `${feature} (${metric})` },
-      range: minVal < 0 ? [minVal - span * 0.16, Math.max(0, maxVal + span * 0.08)] : [0, maxVal * 1.16],
-    },
-    yaxis: { title: { text: '' }, dtick: 1, autorange: true },
-  });
-
-  if (plotEl) {
-    plotEl.removeAllListeners?.('plotly_click');
-    plotEl.on('plotly_click', (data) => {
-      const pt = data.points?.[0];
-      if (!pt || !pt.customdata) return;
-      selectGenreForDetail(pt.customdata[0]);
-    });
-  }
-}
-
 function selectGenreForDetail(genreIdx) {
   AppState.pageState.genreExplorer.detailGenreIdx = genreIdx;
   const select = document.getElementById('ge-detail-genre-select');
   if (select) select.value = String(genreIdx);
   renderGenreDetailPanel();
-  renderFeatureBar(); // Refresh highlight bar
 }
 
 function renderGenreDetailPanel() {

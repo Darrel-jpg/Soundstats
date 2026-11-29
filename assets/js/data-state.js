@@ -78,11 +78,9 @@ export const AppState = {
 
   pageState: {
     discover: {
-      genreSort: 'desc', // 'desc' | 'asc' | 'alpha_asc' | 'alpha_desc'
-      genreTopN: 20, // 15 | 25 | 40 | 0 (all)
       popMetric: 'median', // 'median' | 'mean'
       popRankSort: 'desc', // 'desc' | 'asc'
-      popRankTopN: 20, // 15 | 25 | 0 (all)
+      popRankTopN: 20, // 15 | 20 | 30 | 0 (all)
       popBinSize: 5,
     },
     genreExplorer: {
@@ -92,10 +90,6 @@ export const AppState = {
       heatmapFeatures: [...AUDIO_FEATURES_UNIT],
       radarGenres: [], // max 3 genre indices
       radarMetric: 'mean',
-      barFeature: 'danceability',
-      barMetric: 'mean',
-      barSort: 'desc',
-      barTopN: 20,
       detailGenreIdx: null,
     },
     popularityLab: {
@@ -103,7 +97,6 @@ export const AppState = {
       yVar: 'popularity',
       colorBy: 'explicit', // 'explicit' | 'genre' | 'popularity_tier'
       sampleLimit: 25000, // 10000 | 25000 | 0 (all)
-      boxGenres: [], // array of genre indices
     },
     trackExplorer: {
       search: '',
@@ -324,21 +317,6 @@ function pickInitialContrastGenres() {
   return picked;
 }
 
-function pickInitialBoxGenres() {
-  const preferred = ['pop', 'hip-hop', 'k-pop', 'rock', 'edm', 'acoustic', 'jazz', 'classical'];
-  const picked = [];
-  for (const name of preferred) {
-    const idx = AppState.genreToIdx.get(name);
-    if (idx !== undefined && !picked.includes(idx)) {
-      picked.push(idx);
-    }
-  }
-  for (let i = 0; i < AppState.genres.length && picked.length < 8; i++) {
-    if (!picked.includes(i)) picked.push(i);
-  }
-  return picked.slice(0, 8);
-}
-
 export function setDataset(dataset, sourceType, sourceLabel, summaryMeta = null) {
   AppState.loaded = true;
   AppState.sourceType = sourceType;
@@ -399,11 +377,6 @@ export function setDataset(dataset, sourceType, sourceLabel, summaryMeta = null)
   AppState.pageState.genreExplorer.detailGenreIdx = contrast3.length > 0 ? contrast3[0] : null;
   AppState.pageState.genreExplorer.heatmapFeatures = AUDIO_FEATURES_UNIT.filter((c) => hasColumn(c));
 
-  if (!hasColumn(AppState.pageState.genreExplorer.barFeature)) {
-    AppState.pageState.genreExplorer.barFeature =
-      AUDIO_FEATURES_UNIT.find((c) => hasColumn(c)) || 'popularity';
-  }
-
   const validNumCols = NUMERIC_ANALYTICS_COLS.filter((c) => hasColumn(c.key)).map((c) => c.key);
   if (!validNumCols.includes(AppState.pageState.popularityLab.xVar)) {
     AppState.pageState.popularityLab.xVar = validNumCols[1] || validNumCols[0] || 'popularity';
@@ -411,7 +384,6 @@ export function setDataset(dataset, sourceType, sourceLabel, summaryMeta = null)
   if (!validNumCols.includes(AppState.pageState.popularityLab.yVar)) {
     AppState.pageState.popularityLab.yVar = validNumCols[0] || 'popularity';
   }
-  AppState.pageState.popularityLab.boxGenres = pickInitialBoxGenres();
 
   // Compute full baseline stats once
   const allIndices = new Int32Array(dataset.rowCount);

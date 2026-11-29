@@ -20,17 +20,6 @@
   <script src="https://cdn.jsdelivr.net/npm/papaparse@5.4.1/papaparse.min.js"></script>
 </head>
 <body>
-  <div id="file-protocol-warning" class="info-banner is-error hidden" style="margin:16px;">
-    <div>
-      <strong>Akses <code>file://</code> terdeteksi.</strong> Jalankan <code>python -m http.server 8000</code> lalu buka <code>http://localhost:8000</code>.
-    </div>
-  </div>
-  <script>
-    if (window.location.protocol === 'file:') {
-      document.getElementById('file-protocol-warning').classList.remove('hidden');
-    }
-  </script>
-
   <div class="app-shell">
     <!-- Floating Pill Headbar -->
     <header class="headbar">
@@ -216,34 +205,7 @@
               </div>
 
               <div id="discover-charts-content" class="grid-1col">
-                <div class="grid-2col">
-                  <article class="card">
-                    <div class="card-header">
-                      <div class="card-title-group">
-                        <h2 class="card-title">Genre Distribution</h2>
-                      </div>
-                      <div class="card-controls">
-                        <select id="discover-genre-sort" class="select-control select-sm" aria-label="Urutkan genre">
-                          <option value="desc" selected>Terbanyak</option>
-                          <option value="asc">Tersedikit</option>
-                          <option value="alpha_asc">A → Z</option>
-                          <option value="alpha_desc">Z → A</option>
-                        </select>
-                        <select id="discover-genre-topn" class="select-control select-sm" aria-label="Batas genre">
-                          <option value="15">Top 15</option>
-                          <option value="20" selected>Top 20</option>
-                          <option value="30">Top 30</option>
-                          <option value="0">Semua</option>
-                        </select>
-                      </div>
-                    </div>
-                    <div class="card-body">
-                      <div class="chart-scroll">
-                        <div id="chart-discover-genre-dist" class="chart-box"></div>
-                      </div>
-                    </div>
-                  </article>
-
+                <div class="grid-asymmetric">
                   <article class="card">
                     <div class="card-header">
                       <div class="card-title-group">
@@ -262,38 +224,6 @@
                     </div>
                     <div id="discover-pop-hist-note" class="card-footer-note"></div>
                   </article>
-                </div>
-
-                <div class="grid-asymmetric">
-                  <article class="card">
-                    <div class="card-header">
-                      <div class="card-title-group">
-                        <h2 class="card-title">Popularity by Genre</h2>
-                        <p id="discover-pop-metric-note" class="card-subtitle">Median</p>
-                      </div>
-                      <div class="card-controls">
-                        <div id="discover-pop-metric" class="segmented" role="group" aria-label="Metrik popularitas">
-                          <button type="button" class="segmented-btn is-active" data-metric="median">Median</button>
-                          <button type="button" class="segmented-btn" data-metric="mean">Mean</button>
-                        </div>
-                        <select id="discover-pop-rank-sort" class="select-control select-sm" aria-label="Urutan">
-                          <option value="desc" selected>Tertinggi</option>
-                          <option value="asc">Terendah</option>
-                        </select>
-                        <select id="discover-pop-rank-topn" class="select-control select-sm" aria-label="Jumlah genre">
-                          <option value="15">Top 15</option>
-                          <option value="20" selected>Top 20</option>
-                          <option value="30">Top 30</option>
-                          <option value="0">Semua</option>
-                        </select>
-                      </div>
-                    </div>
-                    <div class="card-body">
-                      <div class="chart-scroll">
-                        <div id="chart-discover-pop-genre" class="chart-box"></div>
-                      </div>
-                    </div>
-                  </article>
 
                   <article class="card">
                     <div class="card-header">
@@ -306,6 +236,36 @@
                     </div>
                   </article>
                 </div>
+
+                <article class="card">
+                  <div class="card-header">
+                    <div class="card-title-group">
+                      <h2 class="card-title">Popularity by Genre</h2>
+                      <p id="discover-pop-metric-note" class="card-subtitle">Median</p>
+                    </div>
+                    <div class="card-controls">
+                      <div id="discover-pop-metric" class="segmented" role="group" aria-label="Metrik popularitas">
+                        <button type="button" class="segmented-btn is-active" data-metric="median">Median</button>
+                        <button type="button" class="segmented-btn" data-metric="mean">Mean</button>
+                      </div>
+                      <select id="discover-pop-rank-sort" class="select-control select-sm" aria-label="Urutan">
+                        <option value="desc" selected>Tertinggi</option>
+                        <option value="asc">Terendah</option>
+                      </select>
+                      <select id="discover-pop-rank-topn" class="select-control select-sm" aria-label="Jumlah genre">
+                        <option value="15">Top 15</option>
+                        <option value="20" selected>Top 20</option>
+                        <option value="30">Top 30</option>
+                        <option value="0">Semua</option>
+                      </select>
+                    </div>
+                  </div>
+                  <div class="card-body">
+                    <div class="chart-scroll">
+                      <div id="chart-discover-pop-genre" class="chart-box"></div>
+                    </div>
+                  </div>
+                </article>
               </div>
             </section>
 
@@ -368,54 +328,24 @@
                     </div>
                   </article>
 
-                  <article class="card">
+                  <!-- Genre Detail Panel -->
+                  <article id="genre-detail-card" class="card">
                     <div class="card-header">
                       <div class="card-title-group">
-                        <h2 class="card-title">Feature Comparison</h2>
+                        <h2 class="card-title">Genre Detail</h2>
                       </div>
                       <div class="card-controls">
-                        <select id="ge-bar-feature" class="select-control select-sm" aria-label="Fitur"></select>
-                        <div id="ge-bar-metric" class="segmented">
-                          <button type="button" class="segmented-btn is-active" data-metric="mean">Mean</button>
-                          <button type="button" class="segmented-btn" data-metric="median">Median</button>
-                        </div>
-                        <select id="ge-bar-sort" class="select-control select-sm" aria-label="Urutan">
-                          <option value="desc" selected>Tertinggi</option>
-                          <option value="asc">Terendah</option>
-                        </select>
-                        <select id="ge-bar-topn" class="select-control select-sm" aria-label="Jumlah genre">
-                          <option value="15">Top 15</option>
-                          <option value="20" selected>Top 20</option>
-                          <option value="30">Top 30</option>
-                          <option value="0">Semua</option>
-                        </select>
+                        <select id="ge-detail-genre-select" class="select-control select-sm" aria-label="Pilih genre"></select>
+                        <button id="ge-detail-add-radar" type="button" class="btn btn-outline btn-sm">+ Radar</button>
+                        <button id="ge-detail-open-tracks" type="button" class="btn btn-primary btn-sm">Lihat Lagu</button>
                       </div>
                     </div>
                     <div class="card-body">
-                      <div class="chart-scroll">
-                        <div id="chart-genre-feature-bar" class="chart-box"></div>
-                      </div>
+                      <div id="ge-detail-stats" class="detail-stats-row"></div>
+                      <div id="ge-detail-top-tracks"></div>
                     </div>
                   </article>
                 </div>
-
-                <!-- Genre Detail Panel -->
-                <article id="genre-detail-card" class="card">
-                  <div class="card-header">
-                    <div class="card-title-group">
-                      <h2 class="card-title">Genre Detail</h2>
-                    </div>
-                    <div class="card-controls">
-                      <select id="ge-detail-genre-select" class="select-control select-sm" aria-label="Pilih genre"></select>
-                      <button id="ge-detail-add-radar" type="button" class="btn btn-outline btn-sm">+ Radar</button>
-                      <button id="ge-detail-open-tracks" type="button" class="btn btn-primary btn-sm">Lihat Lagu</button>
-                    </div>
-                  </div>
-                  <div class="card-body">
-                    <div id="ge-detail-stats" class="detail-stats-row"></div>
-                    <div id="ge-detail-top-tracks"></div>
-                  </div>
-                </article>
               </div>
             </section>
 
@@ -450,35 +380,17 @@
                   </div>
                 </article>
 
-                <div class="grid-2col">
-                  <article class="card">
-                    <div class="card-header">
-                      <div class="card-title-group">
-                        <h2 class="card-title">Correlation Matrix</h2>
-                        <p class="card-subtitle">Pearson r · asosiasi linear, bukan sebab-akibat</p>
-                      </div>
+                <article class="card">
+                  <div class="card-header">
+                    <div class="card-title-group">
+                      <h2 class="card-title">Correlation Matrix</h2>
+                      <p class="card-subtitle">Pearson r · asosiasi linear, bukan sebab-akibat</p>
                     </div>
-                    <div class="card-body">
-                      <div id="chart-pl-corr" class="chart-box chart-box-tall"></div>
-                    </div>
-                  </article>
-
-                  <article class="card">
-                    <div class="card-header">
-                      <div class="card-title-group">
-                        <h2 class="card-title">Popularity by Genre</h2>
-                        <p id="pl-box-note" class="card-subtitle"></p>
-                      </div>
-                      <div class="card-controls">
-                        <div id="pl-box-multiselect"></div>
-                        <button id="pl-box-sync-global" type="button" class="btn btn-outline btn-sm">Sync</button>
-                      </div>
-                    </div>
-                    <div class="card-body">
-                      <div id="chart-pl-boxplot" class="chart-box chart-box-tall"></div>
-                    </div>
-                  </article>
-                </div>
+                  </div>
+                  <div class="card-body">
+                    <div id="chart-pl-corr" class="chart-box chart-box-tall"></div>
+                  </div>
+                </article>
               </div>
             </section>
 

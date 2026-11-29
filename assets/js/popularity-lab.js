@@ -12,14 +12,11 @@ import {
   CHART_PALETTE,
   computeCorrelationMatrix,
   escapeHtml,
-  hexToRgba,
   renderPlot,
   showChartNotice,
 } from './charts.js';
-import { createSearchableMultiSelect } from './filters.js';
 
 let initialized = false;
-let boxGenreWidget = null;
 let openTrackModalFn = null;
 
 export function configurePopularityLabHooks({ openTrackModal }) {
@@ -34,7 +31,6 @@ export function initPopularityLab() {
   const ySelect = document.getElementById('pl-scatter-y');
   const colorSelect = document.getElementById('pl-scatter-color');
   const sampleSelect = document.getElementById('pl-scatter-sample');
-  const syncBoxBtn = document.getElementById('pl-box-sync-global');
 
   xSelect.addEventListener('change', () => {
     AppState.pageState.popularityLab.xVar = xSelect.value;
@@ -55,15 +51,6 @@ export function initPopularityLab() {
     AppState.pageState.popularityLab.sampleLimit = Number(sampleSelect.value);
     renderScatterPlot();
   });
-
-  syncBoxBtn.addEventListener('click', () => {
-    const availGenres = AppState.filteredStats.genreStats;
-    AppState.pageState.popularityLab.boxGenres = availGenres
-      .slice(0, 12)
-      .map((g) => g.genreIdx);
-    syncBoxGenreWidget();
-    renderBoxPlot();
-  });
 }
 
 export function renderPopularityLab() {
@@ -82,10 +69,8 @@ export function renderPopularityLab() {
   contentEl.classList.remove('hidden');
 
   syncAxisDropdowns();
-  syncBoxGenreWidget();
   renderScatterPlot();
   renderCorrelationHeatmap();
-  renderBoxPlot();
 
   AppState.dirtyPages.delete('popularity-lab');
 }
@@ -119,7 +104,6 @@ function syncAxisDropdowns() {
     .map((c) => `<option value="${c.key}" ${c.key === plState.yVar ? 'selected' : ''}>${escapeHtml(c.label)}</option>`)
     .join('');
 
-  // Ensure valid colorBy option
   const colorOptions = [];
   if (hasColumn('explicit')) colorOptions.push({ val: 'explicit', label: 'Color: Explicit Status' });
   if (hasColumn('track_genre')) colorOptions.push({ val: 'genre', label: 'Color: Genre (Top 7 + Other)' });
@@ -132,51 +116,6 @@ function syncAxisDropdowns() {
   colorSelect.innerHTML = colorOptions
     .map((o) => `<option value="${o.val}" ${o.val === plState.colorBy ? 'selected' : ''}>${o.label}</option>`)
     .join('');
-}
-
-function syncBoxGenreWidget() {
-  if (!hasColumn('track_genre')) return;
-  const statsList = AppState.filteredStats.genreStats;
-  const availSet = new Set(statsList.map((g) => g.genreIdx));
-  const plState = AppState.pageState.popularityLab;
-
-  // Keep only genres present in current filtered dataset
-  plState.boxGenres = plState.boxGenres.filter((idx) => availSet.has(idx));
-  if (plState.boxGenres.length === 0 && statsList.length > 0) {
-    // If global filter narrowed genres <= 12, use those; else pick up to 8
-    plState.boxGenres = statsList.slice(0, Math.min(8, statsList.length)).map((g) => g.genreIdx);
-  }
-
-  const selectedSet = new Set(plState.boxGenres);
-  const items = statsList.map((g) => ({
-    value: g.genreIdx,
-    label: g.genre,
-    metaText: formatNumber(g.count),
-  }));
-
-  if (!boxGenreWidget) {
-    boxGenreWidget = createSearchableMultiSelect({
-      container: document.getElementById('pl-box-multiselect'),
-      items,
-      selectedSet,
-      maxSelection: 15,
-      emptyLabel: 'Pilih genre (maks 15)',
-      pluralLabel: 'genres',
-      onChange: (newSet) => {
-        AppState.pageState.popularityLab.boxGenres = Array.from(newSet).slice(0, 15);
-        renderBoxPlot();
-      },
-      onLimitHit: () => {
-        const note = document.getElementById('pl-box-note');
-        if (note) {
-          note.textContent = 'Maksimal 15 genre ditampilkan pada Box Plot agar distribusi tetap terbaca.';
-        }
-      },
-    });
-  } else {
-    boxGenreWidget.setItems(items);
-    boxGenreWidget.setSelected(selectedSet);
-  }
 }
 
 function getColumnMeta(key) {
@@ -197,7 +136,6 @@ async function renderScatterPlot() {
   const totalFiltered = indices.length;
   const limit = plState.sampleLimit;
 
-  // Deterministic stride sampling when totalFiltered exceeds sampleLimit
   let sampledIndices;
   if (limit > 0 && totalFiltered > limit) {
     sampledIndices = [];
@@ -222,7 +160,6 @@ async function renderScatterPlot() {
   const hasPop = hasColumn('popularity');
   const hasExp = hasColumn('explicit');
 
-  // Build grouped series depending on colorBy
   const groups = new Map();
 
   let topGenreSet = null;
@@ -306,7 +243,6 @@ async function renderScatterPlot() {
       `Pop %{customdata[4]} · ${escapeHtml(xMeta.key)} ${xFmt} · ${escapeHtml(yMeta.key)} ${yFmt}<extra></extra>`,
   }));
 
-  // Binned mean curve across active sample to reveal overall trend clearly
   if (sampledIndices.length >= 40) {
     let minX = Infinity;
     let maxX = -Infinity;
@@ -386,10 +322,8 @@ async function renderCorrelationHeatmap() {
   const colKeys = validCols.map((c) => c.key);
   const matrix = computeCorrelationMatrix(AppState.filteredIndices, colKeys);
 
-  // Reverse Y rows so diagonal reads top-left to bottom-right naturally
   const yLabels = [...colKeys].reverse();
   const zRows = [...matrix].reverse();
-  const n = AppState.filteredIndices.length;
 
   const trace = {
     type: 'heatmap',
@@ -436,74 +370,5 @@ async function renderCorrelationHeatmap() {
       if (ySelect) ySelect.value = pt.y;
       renderScatterPlot();
     });
-  }
-}
-
-async function renderBoxPlot() {
-  if (!hasColumn('track_genre') || !hasColumn('popularity')) {
-    showChartNotice('chart-pl-boxplot', 'Kolom track_genre atau popularity tidak tersedia.');
-    return;
-  }
-
-  const plState = AppState.pageState.popularityLab;
-  const selectedGenres = plState.boxGenres;
-  if (selectedGenres.length === 0) {
-    showChartNotice('chart-pl-boxplot', 'Pilih minimal 1 genre di atas untuk membandingkan distribusi popularity.');
-    return;
-  }
-
-  const selectedSet = new Set(selectedGenres);
-  const buckets = new Map(selectedGenres.map((idx) => [idx, []]));
-  const indices = AppState.filteredIndices;
-  const genreIdxArr = AppState.columns.genre_idx;
-  const popArr = AppState.columns.popularity;
-
-  for (let i = 0; i < indices.length; i++) {
-    const rowIdx = indices[i];
-    const gIdx = genreIdxArr[rowIdx];
-    if (selectedSet.has(gIdx)) {
-      buckets.get(gIdx).push(popArr[rowIdx]);
-    }
-  }
-
-  const genreStatsMap = AppState.filteredStats.genreStatsMap;
-  // Sort selected genres by median popularity descending for visual clarity
-  const ordered = [...selectedGenres]
-    .filter((idx) => (buckets.get(idx)?.length || 0) > 0)
-    .sort((a, b) => {
-      const ma = genreStatsMap.get(a)?.median.popularity ?? 0;
-      const mb = genreStatsMap.get(b)?.median.popularity ?? 0;
-      return mb - ma;
-    });
-
-  if (ordered.length === 0) {
-    showChartNotice('chart-pl-boxplot', 'Tidak ada data pada genre terpilih di bawah filter aktif.');
-    return;
-  }
-
-  const traces = ordered.map((gIdx, idx) => {
-    const color = CHART_PALETTE[idx % CHART_PALETTE.length];
-    return {
-      type: 'box',
-      name: AppState.genres[gIdx],
-      y: buckets.get(gIdx),
-      fillcolor: hexToRgba(color, 0.22),
-      marker: { color, size: 3.5, opacity: 0.55 },
-      line: { color, width: 2 },
-      boxmean: true,
-      hoverinfo: 'y+name',
-    };
-  });
-
-  await renderPlot('chart-pl-boxplot', traces, {
-    margin: { t: 20, r: 20, b: 84, l: 60 },
-    showlegend: false,
-    xaxis: { title: { text: 'Genre Terpilih (diurutkan berdasarkan median)' }, tickangle: -25 },
-    yaxis: { title: { text: 'Skor Popularity (0–100)' }, range: [-2, 102] },
-  });
-
-  const note = document.getElementById('pl-box-note');
-  if (note) {
-    note.textContent = `${ordered.length} genre terpilih`;
   }
 }
