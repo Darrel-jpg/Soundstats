@@ -1,4 +1,4 @@
-# SOUNDSTATS — Interactive Music Data Explorer
+# SOUNDSTATS - Interactive Music Data Explorer
 
 ## Deskripsi Proyek
 
@@ -8,7 +8,7 @@
 
 ## Dataset
 
-- **Sumber Dataset:** [Spotify Tracks Dataset — Yash Dev (Kaggle)](https://www.kaggle.com/datasets/yashdev01/spotify-tracks-dataset)
+- **Sumber Dataset:** [Spotify Tracks Dataset - Yash Dev (Kaggle)](https://www.kaggle.com/datasets/yashdev01/spotify-tracks-dataset)
 - **Data Mentah:** `data/raw/spotify-tracks-dataset.csv` (`114.000` baris × `22` kolom)
 - **Data Bersih:** `113.549` baris (`89.740` `track_id` unik lintas `114` genre) setelah menghapus `1` baris dengan metadata kosong & `duration_ms = 0`, menghapus `450` baris duplikat identik dalam genre yang sama `(track_id, track_genre)`, membuang kolom indeks `Unnamed`, dan menambahkan kolom `duration_minutes` serta `source_row_index`.
 - **Variabel Utama:** `track_id`, `track_name`, `artists`, `album_name`, `track_genre`, `popularity` (`0–100`), `duration_ms`, `duration_minutes`, `explicit`, `danceability`, `energy`, `key`, `loudness`, `mode`, `speechiness`, `acousticness`, `instrumentalness`, `liveness`, `valence`, `tempo`, dan `time_signature`.
